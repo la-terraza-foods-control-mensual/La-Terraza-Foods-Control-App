@@ -16,20 +16,32 @@ jobs:
 
       - name: Extraer ZIP
         run: |
+          set -e
           ZIP=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: No se encontró ningún archivo ZIP"
+            exit 1
+          fi
+
           echo "ZIP encontrado: $ZIP"
+          rm -rf extraido
           mkdir -p extraido
           unzip -o "$ZIP" -d extraido
 
       - name: Colocar archivos del proyecto
         run: |
+          set -e
           shopt -s dotglob
+
           DIRS=(extraido/*)
-          if [ ${#DIRS[@]} -eq 1 ] && [ -d "${DIRS[0]}" ]; then
+
+          if [ "${#DIRS[@]}" -eq 1 ] && [ -d "${DIRS[0]}" ]; then
             cp -R "${DIRS[0]}"/* .
           else
             cp -R extraido/* .
           fi
+
           rm -rf extraido
           rm -f ./*.zip
 
@@ -38,5 +50,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add .
-          git commit -m "Extraer proyecto Android" || echo "Sin cambios"
+          git diff --cached --quiet || git commit -m "Extraer proyecto Android"
           git push
